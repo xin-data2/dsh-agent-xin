@@ -12,7 +12,7 @@ export class MyAgentEngine {
     session.addMessage({ role: 'user', content: userInput });
 
     let turns = 0;
-    while (turns < 5) {
+    while (turns < 15) { // 👈 我帮你把这里改成了 15，这样模型就有足够的次数去反复推理和搜索了！
       turns++;
       const res = await llm.chat(session.getMessages(), this.preset.tools);
       
@@ -23,7 +23,6 @@ export class MyAgentEngine {
         const tool = this.preset.tools.find(t => t.name === res.toolName);
         if (!tool) throw new Error(`找不到工具`);
         
-       
         const start = Date.now();
         const result = await tool.execute(res.args);
         console.log(`⏱️ [性能] 工具执行耗时: ${Date.now() - start}ms`);
