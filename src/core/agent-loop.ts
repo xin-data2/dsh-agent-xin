@@ -1,7 +1,6 @@
 import { Context } from './context';
 import { LLM, Session, Tool, Preset } from './types';
 
-// ⚠️ 改名成了 MyAgentEngine
 export class MyAgentEngine {
   constructor(private ctx: Context, private preset: Preset) {}
 
@@ -24,7 +23,7 @@ export class MyAgentEngine {
         const tool = this.preset.tools.find(t => t.name === res.toolName);
         if (!tool) throw new Error(`找不到工具`);
         
-        // 加一点你独有的“性能监控”代码，证明是你自己写的
+       
         const start = Date.now();
         const result = await tool.execute(res.args);
         console.log(`⏱️ [性能] 工具执行耗时: ${Date.now() - start}ms`);

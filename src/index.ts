@@ -12,10 +12,6 @@ const ctx = new Context();
 
 // 读取环境变量
 const MY_KEY = process.env.DEEPSEEK_API_KEY || 'sk-123';
-
-// 👇 加上这行照妖镜，让你亲眼看到到底读到了啥
-console.log("🔑 当前读取到的 Key 是:", MY_KEY);
-
 ctx.register('llm', new MyDeepSeekChat(MY_KEY));
 ctx.register('session', new ChatMemory());
 
