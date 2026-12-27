@@ -1,10 +1,6 @@
 import axios from 'axios';
 
-/**
- * Firecrawl（火爬）托管抓取/搜索客户端。
- * 通过海外托管浏览器与代理抓取页面，可绕过本机出口 IP 被 Google/YouTube/知乎 等风控或 JS 壳的问题。
- * 需在 .env 配置 FIRECRAWL_API_KEY（可选 FIRECRAWL_API_URL 指向自托管实例）。
- */
+
 
 const base = () => (process.env.FIRECRAWL_API_URL || 'https://api.firecrawl.dev').replace(/\/+$/, '');
 
@@ -38,7 +34,7 @@ export interface FcSearchOptions {
   timeoutMs?: number;
 }
 
-/** Firecrawl 搜索：返回 web 结果（标题 / URL / 摘要） */
+
 export async function firecrawlSearch(query: string, opts: FcSearchOptions = {}): Promise<FcSearchItem[] | null> {
   const key = process.env.FIRECRAWL_API_KEY?.trim();
   if (!key || disabledReason) return null;
@@ -103,8 +99,8 @@ export interface FcScrapeResult {
   links?: string[];
 }
 
-/** Firecrawl 抓取：托管浏览器渲染 + 反爬代理，返回 markdown */
-/** 单题进程内的抓取缓存：同一 URL 反复抓（换 focus 重试等）时直接复用，避免重复等待 Firecrawl 渲染 */
+
+
 const scrapeCache = new Map<string, FcScrapeResult>();
 
 export async function firecrawlScrape(url: string, opts: FcScrapeOptions = {}): Promise<FcScrapeResult | null> {

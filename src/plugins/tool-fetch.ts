@@ -24,10 +24,10 @@ function log(msg: string) {
   console.error(`🕸️ [fetch_page] ${msg}`);
 }
 
-/** 记录最近直连失败的 host，后续同 host 直接走 Firecrawl，避免每次重复等直连超时 */
+
 const directFailHosts = new Map<string, number>();
 
-/** 图片 OCR：下载图片后用本机 RapidOCR（python3）识别文字，返回按行文本 */
+
 async function ocrImage(url: string, referer = ''): Promise<string> {
   const candidates = [
     process.env.OCR_SCRIPT || '',
@@ -79,7 +79,7 @@ async function ocrImage(url: string, referer = ''): Promise<string> {
   }
 }
 
-/** 无文字图片视觉兜底：OCR 无结果时统计骰子等彩色物体数量（透明底先合成白底） */
+
 async function diceCount(url: string, referer = ''): Promise<string> {
   const candidates = [
     process.env.DICE_SCRIPT || '',
@@ -125,7 +125,7 @@ async function diceCount(url: string, referer = ''): Promise<string> {
   }
 }
 
-/** 从 Firecrawl 返回的 markdown 中提取表格（以 | 开头的连续行），跳过分隔行，返回紧凑表格文本 */
+
 function extractMarkdownTables(md: string): string {
   const lines = md.split(/\r?\n/);
   const out: string[] = [];
@@ -137,8 +137,8 @@ function extractMarkdownTables(md: string): string {
   for (const ln of lines) {
     const t = ln.trim();
     if (t.startsWith('|') && t.includes('|')) {
-      if (/^\|[\s:\-|]+\|$/.test(t)) continue; // 分隔行 |---|---|
-      // 去掉图片/链接噪声，只留文字，让表格更紧凑、省 token
+      if (/^\|[\s:\-|]+\|$/.test(t)) continue; 
+      
       const clean = t
         .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -153,7 +153,7 @@ function extractMarkdownTables(md: string): string {
   return out.join('\n\n');
 }
 
-/** 图表解析：从折线/曲线图中按像素提取各颜色曲线、图例与刻度，逐点比较高低 */
+
 async function chartRead(url: string, referer = ''): Promise<string> {
   const candidates = [
     process.env.CHART_SCRIPT || '',
@@ -199,7 +199,7 @@ async function chartRead(url: string, referer = ''): Promise<string> {
   }
 }
 
-/** 按响应头 / meta 里的 charset 解码（兼容 GBK 老站点） */
+
 function decodeBody(resp: any): string {
   const data = resp?.data;
   if (Buffer.isBuffer(data)) {
@@ -232,7 +232,7 @@ function formatCount(n: any): string {
   return String(v);
 }
 
-/** 从 HTML 中提取正文、列表条目（带日期）与页面链接 */
+
 function analyzeHtml(html: string, baseUrl: string): {
   text: string;
   listItems: string[];
@@ -243,7 +243,7 @@ function analyzeHtml(html: string, baseUrl: string): {
 } {
   const $ = cheerio.load(html);
 
-  // 先在完整 DOM 上抽链接/列表，再删噪声抽正文
+  
   const linkMap = new Map<string, string>();
   const listItems: string[] = [];
   const seenItems = new Set<string>();
@@ -267,7 +267,7 @@ function analyzeHtml(html: string, baseUrl: string): {
     if (!linkMap.has(abs)) linkMap.set(abs, text);
     else if (text.length > linkMap.get(abs)!.length) linkMap.set(abs, text);
 
-    // 翻页链接
+    
     if (/^(下一页|上一页|下页|上页|尾页|末页|首页|第?\d+页|>>|<<|›|‹|»|«)/.test(text) && text.length <= 12) {
       if (!seenPager.has(abs)) {
         seenPager.add(abs);
@@ -275,7 +275,7 @@ function analyzeHtml(html: string, baseUrl: string): {
       }
     }
 
-    // 列表条目：最近的容器里带日期
+    
     const ctx = a.closest('li, tr, dd, dl, p, .item, .list_item, .news_item, .wp_article_list, .article-list, .list, div').text().replace(/\s+/g, ' ').trim();
     const dm = ctx.match(/(20\d\d)[-/年.](\d{1,2})[-/月.](\d{1,2})/);
     if (dm && text.length >= 5) {
@@ -287,7 +287,7 @@ function analyzeHtml(html: string, baseUrl: string): {
     }
   });
 
-  // 页面图片（供图表解析/OCR 图片链接）
+  
   const images: string[] = [];
   const seenImg = new Set<string>();
   $('img').each((_i, el) => {
@@ -305,7 +305,7 @@ function analyzeHtml(html: string, baseUrl: string): {
     images.push(abs);
   });
 
-  // 表格转成可读的 "单元格 | 单元格" 行，避免表格文本挤成一团（Dove/高校官网/数据页很常见）
+  
   const tableTexts: string[] = [];
   $('table').each((_i, tbl) => {
     const rows = $(tbl).find('tr');
@@ -321,8 +321,8 @@ function analyzeHtml(html: string, baseUrl: string): {
     if (lines.length >= 2) tableTexts.push(lines.join('\n'));
   });
 
-  // 正文提取
-  // 注意：很多站点（ASP.NET / 搜索页）把正文包在 <form> 里，不能整块删除，只清理表单控件
+  
+  
   $('script, style, noscript, iframe, svg, nav, footer, header, aside, input, select, textarea, button, .comment, .recommend').remove();
   const selectors = [
     'article',
@@ -344,7 +344,7 @@ function analyzeHtml(html: string, baseUrl: string): {
       if (strongArticleSelectors.has(sel) && t.length > articleTextLen) articleTextLen = t.length;
     });
   }
-  // 文章页里常有一堆“相关推荐/热门”链接也带日期，不能因为 listItems>=3 就把正文当列表页压到 1800 字
+  
   const pTextLen = $('p')
     .map((_i, el) => $(el).text().replace(/\s+/g, ' ').trim())
     .get()
@@ -367,7 +367,7 @@ function analyzeHtml(html: string, baseUrl: string): {
   return { text: best, listItems: listItems.slice(0, 30), links: links.slice(0, 30), pager: pager.slice(0, 8), isArticle, images: images.slice(0, 12) };
 }
 
-/** 对长文按 focus 关键词抽取命中位置前后文窗口，用于定位长页面里的关键信息 */
+
 function extractFocusSnippets(text: string, focus: string, max: number): string {
   const terms = String(focus || '')
     .toLowerCase()
@@ -409,7 +409,7 @@ function extractFocusSnippets(text: string, focus: string, max: number): string 
 function composePageResult(p: { text: string; listItems: string[]; links: string[]; pager: string[]; isArticle?: boolean; images?: string[] }, url: string, focus = ''): string {
   const parts: string[] = [];
   const isListPage = p.listItems.length >= 3 && !p.isArticle;
-  // 列表页把条目放前面，避免被导航正文挤掉
+  
   if (isListPage) {
     parts.push(`【列表条目】:\n- ${p.listItems.join('\n- ')}`);
     if (p.pager.length) parts.push(`【翻页链接】:\n- ${p.pager.join('\n- ')}`);
@@ -439,7 +439,7 @@ function composePageResult(p: { text: string; listItems: string[]; links: string
   return `${parts.join('\n\n')}\n\n(来源: ${url})`;
 }
 
-/** YouTube 频道：直连不可达，改走 RSSHub 镜像获取频道名与最新视频标题 */
+
 async function fetchYoutube(url: string): Promise<string | null> {
   try {
     const u = new URL(url);
@@ -481,7 +481,7 @@ async function fetchYoutube(url: string): Promise<string | null> {
   }
 }
 
-/** 解析 B站短链/bvid，并调用官方 view 接口获取结构化视频信息 */
+
 async function fetchBilibili(url: string): Promise<string | null> {
   try {
     let target = url;
@@ -527,7 +527,7 @@ async function fetchBilibili(url: string): Promise<string | null> {
   }
 }
 
-/** 百度百科：桌面页有安全验证，改用移动版 wapbaike 抓取 */
+
 async function fetchBaike(url: string): Promise<string | null> {
   try {
     const u = new URL(url);
@@ -551,7 +551,7 @@ async function fetchBaike(url: string): Promise<string | null> {
   }
 }
 
-/** 微博：把 weibo.com/detail/<id>、weibo.com/<uid>/<mid>、m.weibo.cn/detail/<id> 等转为移动端 statuses/show 接口 */
+
 async function fetchWeibo(url: string): Promise<string | null> {
   let id = '';
   try {
@@ -609,7 +609,7 @@ async function fetchWeibo(url: string): Promise<string | null> {
       const rt = cheerio.load(String(d.retweeted_status.text))('body').text().replace(/\s+/g, ' ').trim();
       lines.push(`转发内容: ${rt.slice(0, 400)}`);
     }
-    // 对榜单/长图类微博图片做 OCR，直接把图上文字带给模型
+    
     if (pics.length) {
       for (let i = 0; i < Math.min(pics.length, 2); i++) {
         const txt = await ocrImage(pics[i], 'https://weibo.com/');
@@ -624,7 +624,7 @@ async function fetchWeibo(url: string): Promise<string | null> {
   }
 }
 
-/** 抖音用户主页：走 iesdouyin 公开接口拿昵称/抖音号/简介/作品数/获赞等 */
+
 async function fetchDouyin(url: string): Promise<string | null> {
   const m = url.match(/douyin\.com\/user\/([A-Za-z0-9_\-]+)/) || url.match(/sec_uid=([^&]+)/);
   if (!m) return null;
@@ -653,7 +653,7 @@ async function fetchDouyin(url: string): Promise<string | null> {
   }
 }
 
-/** Dove's Guide：首次访问会 429 反爬，需要带同一个会话 cookie 再提交 verified=Continue */
+
 async function fetchDove(url: string, focus: string): Promise<string | null> {
   try {
     const jar: Record<string, string> = {};
@@ -703,7 +703,7 @@ async function fetchDove(url: string, focus: string): Promise<string | null> {
   }
 }
 
-/** 从列表页 HTML 中抽出带日期的条目（用于分页统计通知/公告数量） */
+
 function extractDatedItems(html: string, baseUrl: string): Array<{ date: string; title: string; url: string }> {
   const $ = cheerio.load(html);
   const out: Array<{ date: string; title: string; url: string }> = [];
@@ -736,7 +736,7 @@ function extractDatedItems(html: string, baseUrl: string): Array<{ date: string;
   return out;
 }
 
-/** 找列表页的“下一页”链接 */
+
 function findNextPageUrl(html: string, baseUrl: string): string | null {
   const $ = cheerio.load(html);
   let next = '';
@@ -753,10 +753,7 @@ function findNextPageUrl(html: string, baseUrl: string): string | null {
   return next || null;
 }
 
-/**
- * 分页抓取栏目列表：沿“下一页”翻页（最多 45 页 / 40 秒），
- * 可用 since/until 过滤日期（YYYY-MM-DD）；遇到整页都早于 since 时自动停止。
- */
+
 async function crawlListPages(startUrl: string, opts: { since?: string; until?: string }): Promise<string | null> {
   const t0 = Date.now();
   let url: string | null = startUrl;
@@ -807,7 +804,7 @@ async function crawlListPages(startUrl: string, opts: { since?: string; until?: 
   return clip(out, 8800);
 }
 
-/** 常见简→繁字映射：港台/PDF 文档多为繁体，focus 关键词需要同时匹配繁体写法 */
+
 const S2T: Record<string, string> = {};
 {
   const pairs = [
@@ -839,7 +836,7 @@ function toTraditional(text: string): string {
     .join('');
 }
 
-/** 抓取并解析 PDF：下载后用 pdftotext 提取文本；长文档按 focus 关键词给相关段落 */
+
 async function fetchPdfText(url: string, focus = ''): Promise<string | null> {
   const base = path.join(os.tmpdir(), `hb_pdf_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   try {
@@ -888,7 +885,7 @@ async function fetchPdfText(url: string, focus = ''): Promise<string | null> {
   }
 }
 
-/** Firecrawl（火爬）渲染抓取：托管浏览器 + 海外代理，用于直连失败 / JS 壳 / 反爬站点 */
+
 async function firecrawlPageResult(
   url: string,
   focus: string,
@@ -924,7 +921,7 @@ async function firecrawlPageResult(
     return null;
   }
   let body = md;
-  // 列表/奖牌榜/汇总表页：保留更长内容，避免表格尾部被截断，影响“遍历统计”类题
+  
   const isListPage =
     /wikipedia\.org\/wiki\/(List_of|.+_(medal_)?table)/i.test(url) ||
     /(list_of|medal_table|_table\b|standings|roster|statistics|records)/i.test(url);
@@ -973,7 +970,7 @@ function toMobileYoutubeUrl(url: string): string {
   }
 }
 
-/** 从 Firecrawl 返回的 markdown（可能是 ```json 包裹的 JSON 文本）中解析 JSON */
+
 function parseFcJson(md: string): any | null {
   const s = String(md || '')
     .trim()
@@ -1002,7 +999,7 @@ function parseFcJson(md: string): any | null {
 
 const INVIDIOUS_HOSTS = ['https://invidious.f5.si'];
 
-/** 经 Firecrawl 访问 Invidious 公开 API（本机直连不可达），返回解析后的 JSON */
+
 async function invidiousFetchJson(pathAndQuery: string): Promise<any | null> {
   if (!firecrawlEnabled()) return null;
   for (const host of INVIDIOUS_HOSTS) {
@@ -1014,7 +1011,7 @@ async function invidiousFetchJson(pathAndQuery: string): Promise<any | null> {
   return null;
 }
 
-/** 解析 YouTube 频道 URL（/@handle、/channel/UC...、/c/、/user/）为 channelId */
+
 async function resolveYoutubeChannelId(rawUrl: string): Promise<{ id: string; label: string } | null> {
   let u: URL;
   try {
@@ -1035,10 +1032,7 @@ async function resolveYoutubeChannelId(rawUrl: string): Promise<{ id: string; la
   return null;
 }
 
-/**
- * YouTube 频道热门视频：channelId → Invidious /api/v1/channels/ID/videos?sort_by=popular
- * 返回按播放量降序的前 12 条及第 1 名（播放量最高），供领域判断题直接依据。
- */
+
 async function fetchYoutubeChannelPopular(rawUrl: string): Promise<string | null> {
   if (!firecrawlEnabled()) return null;
   const ch = await resolveYoutubeChannelId(rawUrl);
@@ -1116,7 +1110,7 @@ export const fetchTool: Tool = {
       return `抓取失败: URL 格式错误 (${url})，必须以 http 或 https 开头。`;
     }
 
-    // 0.5 表格提取模式：奖牌榜/清单/排名等表格类页面，只取表格，token 更省、不易读错行列
+    
     const wantTable = args.table === true || args.table === 'true' || args.table === 1;
     if (wantTable) {
       if (firecrawlEnabled()) {
@@ -1137,7 +1131,7 @@ export const fetchTool: Tool = {
       log('table=true 未提取到表格，降级普通抓取');
     }
 
-    // 0. 分页汇总模式：统计多页列表数量
+    
     const allPages = args.all_pages === true || args.all_pages === 'true' || args.all_pages === 1;
     const since = String(args.since || '').trim();
     const until = String(args.until || '').trim();
@@ -1147,14 +1141,14 @@ export const fetchTool: Tool = {
       log('分页汇总未取到条目，降级普通抓取');
     }
 
-    // 0.2 PDF 文档：下载后用 pdftotext 提取文本
+    
     if (/\.pdf(\?|#|$)/i.test(url)) {
       const pdf = await fetchPdfText(url, focus);
       if (pdf) return pdf;
       log('PDF 解析未命中，降级普通抓取');
     }
 
-    // 1. 图片 / 预检资源
+    
     const looksImage = /\.(png|jpe?g|webp|gif|bmp)(\?|$)/i.test(url);
     const isPrecheckResource = !looksImage && (url.includes('oss-cn-heyuan.aliyuncs.com') || url.includes('harness-bench'));
     if (looksImage) {
@@ -1163,7 +1157,7 @@ export const fetchTool: Tool = {
         const h = new URL(url).hostname;
         if (!/sinaimg\.cn|weibo\./i.test(h)) referer = new URL(url).origin + '/';
       } catch {}
-      // 折线图/曲线图：优先做像素级曲线解析（识别图例、刻度、逐点比较两条曲线高低）
+      
       const chartWanted =
         /(chart|plot|curve|graph|line[\s_-]?chart|epoch|折线|曲线|图表|对比图|比较图)/i.test(`${focus} ${url}`) ||
         /(chart|plot|curve|compare|comparison|acc|figure|fig\d)/i.test(url);
@@ -1176,7 +1170,7 @@ export const fetchTool: Tool = {
       }
       const ocrText = await ocrImage(url, referer);
       if (ocrText) return `【图片 OCR 文字（共 ${ocrText.split('\n').length} 行）】:\n${ocrText}`;
-      // 骰子计数（dice_count 内部有形状校验，只有确实像骰子时才返回，不会把普通图片误报）
+      
       const diceText = await diceCount(url, referer);
       if (diceText) return diceText;
       return '【图片】未识别到可读文字。请不要重复抓取同一张图片 URL（附件签名约 4 分钟过期，重抓只会失败）；请结合题面文字线索用 web_search 搜索识别图中对象（雕塑/画作/地图/人物等），并给出最可能的答案。';
@@ -1195,7 +1189,7 @@ export const fetchTool: Tool = {
       }
     }
 
-    // 1.8 YouTube：频道页 → Firecrawl+Invidious 热门排序（含播放量）；其他页面 → Firecrawl 移动版渲染 → RSSHub 镜像
+    
     if (/youtube\.com|youtu\.be/i.test(url)) {
       const isChannelPage =
         /youtube\.com\/(?:@[^/]+|channel\/UC[\w-]{22}|c\/[^/]+|user\/[^/]+)(?:\/(?:videos|shorts|streams|featured|about|playlists))?\/?(?:\?.*)?$/i.test(
@@ -1220,35 +1214,35 @@ export const fetchTool: Tool = {
       log('YouTube 镜像未命中，降级通用抓取');
     }
 
-    // 2. B站视频：走官方接口，拿结构化数据
+    
     if (/bilibili\.com|b23\.tv|bili2233\.cn/i.test(url)) {
       const bili = await fetchBilibili(url);
       if (bili) return bili;
       log('B站接口未命中，降级通用抓取');
     }
 
-    // 3. 百度百科：桌面页有验证码，走移动版
+    
     if (/baike\.baidu\.com/i.test(url)) {
       const bk = await fetchBaike(url);
       if (bk) return bk;
       log('百科移动版未命中，降级通用抓取');
     }
 
-    // 4. 微博帖子：移动端 statuses/show 接口
+    
     if (/(^|\.)weibo\.(com|cn)$/i.test((() => { try { return new URL(url).hostname; } catch { return ''; } })())) {
       const wb = await fetchWeibo(url);
       if (wb) return wb;
       log('微博接口未命中，降级通用抓取');
     }
 
-    // 4.5 Dove's Guide：自动完成 429 反爬验证
+    
     if (/(^|\.)dove\.cccbr\.org\.uk$/i.test((() => { try { return new URL(url).hostname; } catch { return ''; } })())) {
       const dv = await fetchDove(url, focus);
       if (dv) return dv;
       log('Dove 适配未命中，降级通用抓取');
     }
 
-    // 4.6 抖音用户主页：走 iesdouyin 接口
+    
     if (/douyin\.com/i.test(url)) {
       const dy = await fetchDouyin(url);
       if (dy) return dy;
@@ -1257,13 +1251,13 @@ export const fetchTool: Tool = {
 
     const host = (() => { try { return new URL(url).hostname.toLowerCase(); } catch { return ''; } })();
 
-    // 4.9 海外大站直连必超时（白等 6-9 秒），或同 host 近期直连失败过：优先 Firecrawl 抓取
+    
     const preferFirecrawl =
       firecrawlEnabled() &&
       (/(^|\.)(wikipedia\.org|wikimedia\.org)$/i.test(host) || (directFailHosts.get(host) || 0) > Date.now());
     if (preferFirecrawl) {
       log(`优先 Firecrawl 抓取: ${host}${focus ? ` focus=${focus}` : ''}`);
-      // 并发抓取时 Firecrawl 偶发 408 超时，重试一次；不取 links 以减小返回/处理时间
+      
       for (let i = 0; i < 2; i++) {
         const fcRes = await firecrawlPageResult(url, focus, {
           waitFor: 0,
@@ -1275,7 +1269,7 @@ export const fetchTool: Tool = {
       log('优先 Firecrawl 未命中，回退直连');
     }
 
-    // 5. 通用网页：直连 axios + cheerio（Chrome UA 被 403 时换 Firefox UA 重试）
+    
     try {
       log(`直连抓取: ${url}`);
       let resp: any;

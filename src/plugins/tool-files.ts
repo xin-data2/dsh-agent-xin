@@ -3,9 +3,9 @@ import * as path from 'node:path';
 import { Tool } from '../core/types';
 
 export interface Artifact {
-  /** 相对启动目录的路径，或绝对路径 */
+  
   path: string;
-  /** 非空的文件文字简介，供 hb_result.outputs 使用 */
+  
   content: string;
 }
 
@@ -19,7 +19,7 @@ export function resetArtifacts(): void {
   artifacts.length = 0;
 }
 
-/** 只允许读写启动目录内的文件，防止 ../ 逃逸 */
+
 function resolveInWorkspace(input: string): { abs: string; rel: string } {
   const raw = String(input || '').trim();
   if (!raw) throw new Error('path 不能为空');

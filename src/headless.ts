@@ -17,7 +17,7 @@ async function main() {
   const traceLines: any[] = [];
   let seq = 0;
 
-  // ---------- 参数解析（固定 6 参数：--baseurl URL --key KEY prompt TEXT） ----------
+  
   const args = process.argv.slice(2);
   let baseurl = '';
   let key = '';
@@ -32,7 +32,7 @@ async function main() {
       key = args[i + 1] ?? '';
       i++;
     } else if (a === 'prompt') {
-      // prompt 后面的内容原样拼回一个字符串，保留空格、引号、换行
+      
       prompt = args.slice(i + 1).join(' ');
       break;
     }
@@ -45,7 +45,7 @@ async function main() {
     return s;
   };
 
-  // 轨迹中省略带签名的附件链接（只保留附件标记/文字）
+  
   const sanitizePromptForTrace = (text: string): string =>
     String(text || '')
       .replace(
@@ -57,7 +57,7 @@ async function main() {
         (_m, label) => `[${label}]`
       );
 
-  // ---------- 轨迹记录 ----------
+  
   let lastRecordTime = 0;
   const pushRecord = (rec: {
     role: string;
@@ -120,7 +120,7 @@ async function main() {
     if (!cleanAnswer) cleanAnswer = '未知';
     cleanAnswerGlobal = cleanAnswer;
 
-    // 保证轨迹以 assistant 的最终回答收尾
+    
     const lastRec = traceLines[traceLines.length - 1];
     const lastNormalized = lastRec && lastRec.role === 'assistant' ? normalizeAnswer(String(lastRec.content || '')) : null;
     if (lastNormalized !== cleanAnswer) {
@@ -146,8 +146,8 @@ async function main() {
     process.exit(0);
   };
 
-  // 注意：正式题的附件也在 aidata-lm.oss-cn-heyuan.aliyuncs.com/...harness-bench/datasets/... 下，
-  // 不能按域名或 "harness-bench" 子串判断，否则正式题会被当成预检（1 轮 / 45s / 256 token）。
+  
+  
   const isPrecheck =
     prompt.includes('image-001') ||
     /runner-preflight\.png/i.test(prompt) ||
@@ -167,8 +167,8 @@ async function main() {
     delete process.env.LLM_MAX_TOKENS;
   }
 
-  // 平台单题限时 180 s，留足提交/结算余量：硬超时踩到 150s 会触发平台 token 结算延迟，
-  // 导致下一题 409“Token 用量异常或尚未结算”，故提前到 125s 收尾
+  
+  
   const hardTimeoutMs = isPrecheck ? 45000 : 125000;
   const startedAt = Date.now();
 
@@ -224,11 +224,11 @@ async function main() {
       name: 'CrawlerAgent',
       description: '多平台联网检索与爬虫考据助手',
       systemPrompt: crawlerPrompt,
-      // 预检不给工具，保证快速退出；正式题给搜索/抓取/文件读写工具
+      
       tools: isPrecheck ? [] : [webSearchTool, wikiSearchTool, fetchTool, writeFileTool, readFileTool],
     };
 
-    // 预检不强制工具；正式题要求模型至少调用一次工具
+    
     const engine = new MyAgentEngine(ctx, preset, !isPrecheck);
 
     rawFinalAnswer = await engine.run(

@@ -34,7 +34,7 @@ export function startCLI(engine: MyAgentEngine) {
   console.log(chalk.gray(' --------------------------------------------------\n'));
 
   const promptUser = () => {
-    // 蓝底白字输入框
+    
     rl.question(chalk.bgBlue.white.bold(' 👤 你 ') + ' ', async (input: string) => {
       const text = input.trim();
       if (!text) { promptUser(); return; }
@@ -82,15 +82,15 @@ export function startCLI(engine: MyAgentEngine) {
 
         stopSpinner();
 
-        // 👇 银边黑底卡片，带宽度限制
+        
         const renderedAnswer = marked.parse(answer) as string;
         
                 const outputBox = boxen(renderedAnswer, {
           padding: 1,                  
           margin: { top: 1, bottom: 1, left: 1 },
-          borderStyle: 'round',        // 圆角
-          borderColor: 'gray',         // 银色边框
-          // 👇 把原来的 width 删掉，换成下面这行：
+          borderStyle: 'round',        
+          borderColor: 'gray',         
+          
           width: process.stdout.columns ? process.stdout.columns - 4 : 80,
           title: chalk.gray.bold('  AI 回答 '),
           titleAlignment: 'left'
@@ -103,7 +103,7 @@ export function startCLI(engine: MyAgentEngine) {
         console.log(chalk.red(`\n❌ 出错了: ${error.message}\n`));
       }
 
-      // 防止输入流卡死闪退
+      
       setTimeout(() => { promptUser(); }, 100);
     });
   };

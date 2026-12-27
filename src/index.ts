@@ -15,7 +15,7 @@ const MY_KEY = process.env.DEEPSEEK_API_KEY || 'sk-123';
 ctx.register('llm', new MyDeepSeekChat(MY_KEY));
 ctx.register('session', new ChatMemory());
 
-// 组装 Preset：爬虫 Agent，支持多平台搜索、网页抓取与文件读写
+
 const researchPreset: Preset = {
   name: '全能爬虫搜索助手',
   description: '可以联网搜索多平台内容、抓取网页正文，并读写文件保存结果',

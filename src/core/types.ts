@@ -1,7 +1,7 @@
 export interface Tool {
   name: string;
   description: string;
-  /** JSON Schema of tool arguments; defaults to {query} for web_search or {url} for others */
+  
   parameters?: Record<string, any>;
   execute: (args: any) => Promise<string>;
 }

@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""从折线图/曲线图图片中提取曲线并逐点比较高低。
-用法: python3 chart_read.py <image_path>
-输出: 文本报告（曲线颜色/图例标签、坐标轴刻度、每个 x 值处各曲线数值与高低比较）
-"""
+
+
 import sys
 import re
 import colorsys
@@ -39,7 +36,7 @@ def color_name(r, g, b):
 
 
 def hue_bins(arr):
-    """返回每个像素的 hue(0-360)、饱和度(0-1)、明度(0-1)"""
+    
     f = arr.astype(np.float32) / 255.0
     mx = f.max(axis=2)
     mn = f.min(axis=2)
@@ -59,7 +56,7 @@ def hue_bins(arr):
 
 
 def components(mask):
-    """4-邻域连通域，返回 [(size, bbox(x0,y0,x1,y1), [(x,y)...])]"""
+    
     ys, xs = np.nonzero(mask)
     pts = set(zip(xs.tolist(), ys.tolist()))
     comps = []
@@ -114,7 +111,7 @@ def main():
     h, s, v = hue_bins(arr)
     colored = (sat >= 60) & (s >= 0.25) & (v >= 0.15)
 
-    # 聚类颜色（按 30° 色相分箱，合并相邻满足计数的箱）
+    
     bins = np.floor(h / 30.0).astype(int) % 12
     counts = {b: int((colored & (bins == b)).sum()) for b in range(12)}
     if not counts:
@@ -125,7 +122,7 @@ def main():
         print('未检测到明显的彩色曲线（可能是普通照片/截图）')
         return
     keep_bins = [b for b in range(12) if counts[b] >= max(40, 0.18 * maxc)]
-    # 合并相邻箱为颜色组
+    
     used = set()
     color_groups = []
     for b in keep_bins:
@@ -148,7 +145,7 @@ def main():
         if mask.sum() >= 50:
             color_groups.append((mask, grp))
 
-    # OCR 一次，用于刻度值 & 图例标签
+    
     ocr_items = []
     if RapidOCR is not None:
         try:
@@ -166,7 +163,7 @@ def main():
         except Exception:
             ocr_items = []
 
-    # 坐标轴：找最长的水平/垂直深色线
+    
     dark = (arr.max(axis=2) < 145) & (arr.min(axis=2) < 145)
     col_cnt = dark.sum(axis=0)
     row_cnt = dark.sum(axis=1)
@@ -174,7 +171,7 @@ def main():
     bottom = int(np.argmax(row_cnt[int(H * 0.45):]) + int(H * 0.45))
     has_axis = col_cnt[left] >= H * 0.35 and row_cnt[bottom] >= W * 0.35
     if not has_axis:
-        # 退化：用彩色像素范围当作绘图区
+        
         ys, xs = np.nonzero(colored)
         x0, x1, y0, y1 = int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())
     else:
@@ -183,7 +180,7 @@ def main():
         x0, x1 = int(dxs.min()), int(dxs.max())
         y0, y1 = int(dys.min()), int(dys.max())
 
-    # 刻度线位置
+    
     xtick_px = []
     if has_axis:
         band = dark[bottom + 2: bottom + 8, :]
@@ -202,7 +199,7 @@ def main():
         m = re.match(r'^-?\d+(?:\.\d+)?$', t)
         return float(t) if m else None
 
-    # x 刻度值（OCR 标签与刻度中心匹配）
+    
     xpairs = []
     if xtick_px:
         spacing = (xtick_px[-1] - xtick_px[0]) / max(1, len(xtick_px) - 1) if len(xtick_px) > 1 else 30
@@ -251,7 +248,7 @@ def main():
             if np.max(np.abs(np.polyval(A2, py) - vv)) <= max(0.05, 0.08 * max(1e-9, np.ptp(vv))):
                 y_a, y_b = float(A2[0]), float(A2[1])
 
-    # 每条颜色的曲线掩膜（去掉图例色块等小水平短条，识别图例标签）
+    
     curves = []
     for mask, grp in color_groups:
         comps = components(mask)
@@ -304,7 +301,7 @@ def main():
     if y_a is not None and ypairs:
         out.append('y轴刻度: ' + ', '.join(f'{v:g}' for _, v in ypairs))
 
-    # 采样每个整数 x
+    
     if x_a is not None and abs(x_a) > 1e-9:
         lo_px, hi_px = (x0, x1) if x_a > 0 else (x1, x0)
         v1 = x_a * x0 + x_b
@@ -348,12 +345,12 @@ def main():
             avail = [(i, v) for i, v in enumerate(vals) if v is not None]
             if len(avail) < len(curves):
                 continue
-            # 判断高低：有 y 轴映射时数值越大越高，否则像素 y 越小越高
+            
             if y_a is not None:
                 top = max(avail, key=lambda t: t[1])
             else:
                 top = min(avail, key=lambda t: t[1])
-            # 差距过小视为持平
+            
             sorted_vals = sorted([v for _, v in avail])
             if y_a is not None:
                 tie = abs(sorted_vals[-1] - sorted_vals[0]) < max(1e-9, 0.002 * max(abs(sorted_vals[-1]), 1e-9))
@@ -371,7 +368,7 @@ def main():
             if not tie:
                 higher_map.append((xv, top[0]))
         out.append('\n'.join(rows[:45]))
-        # 汇总每种颜色更高的 x
+        
         for ci, c in enumerate(curves):
             hit = [str(xv) for xv, ti in higher_map if ti == ci]
             if hit:

@@ -6,7 +6,7 @@ function sleep(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-/** 修复非法消息序列：丢弃孤立 tool 消息，补齐/移除不完整的 tool_calls 配对 */
+
 function sanitizeMessages(messages: Message[]): Message[] {
   const out: Message[] = [];
   let pendingIds: string[] = [];
@@ -14,7 +14,7 @@ function sanitizeMessages(messages: Message[]): Message[] {
 
   const closePending = () => {
     if (pendingIds.length > 0 && pendingAssistantIndex >= 0) {
-      // 有 tool_call 没有对应 tool 回复：降级为普通 assistant 文本消息
+      
       const msg = out[pendingAssistantIndex];
       out[pendingAssistantIndex] = { role: 'assistant', content: msg.content || '' };
     }
@@ -34,7 +34,7 @@ function sanitizeMessages(messages: Message[]): Message[] {
         pendingIds = pendingIds.filter(id => id !== m.tool_call_id);
         if (pendingIds.length === 0) pendingAssistantIndex = -1;
       }
-      // 孤立 tool 消息直接丢弃
+      
     } else {
       closePending();
       out.push(m);

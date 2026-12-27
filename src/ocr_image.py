@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract text from one or more images using RapidOCR (CPU, onnxruntime)."""
+
 import sys
 import warnings
 
@@ -7,7 +7,7 @@ warnings.filterwarnings("ignore")
 
 try:
     from rapidocr_onnxruntime import RapidOCR
-except Exception as exc:  # pragma: no cover
+except Exception as exc:  
     print(f"OCR unavailable: {exc}", file=sys.stderr)
     sys.exit(1)
 

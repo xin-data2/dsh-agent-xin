@@ -9,7 +9,7 @@ const UA =
 const MUA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1';
 
-/** 平台名 -> 站内搜索域名 */
+
 const PLATFORM_SITE: Record<string, string> = {
   知乎: 'zhihu.com',
   B站: 'bilibili.com',
@@ -59,7 +59,7 @@ function normalizePlatform(input: string): string {
   return p;
 }
 
-/** 带 cookie 的 axios 实例（百度 / 360 都需要先访问首页拿 cookie） */
+
 function createCookieClient(baseURL: string): AxiosInstance {
   const jar: Record<string, string> = {};
   const client = axios.create({
@@ -94,7 +94,7 @@ function createCookieClient(baseURL: string): AxiosInstance {
 
 let baiduClient: AxiosInstance | null = null;
 let baiduQueue: Promise<any> = Promise.resolve();
-/** 百度请求串行化（并行工具调用时避免瞬时并发触发验证码） */
+
 function enqueueBaidu<T>(task: () => Promise<T>): Promise<T> {
   const run = baiduQueue.then(async () => {
     const wait = Math.max(0, 3000 - (Date.now() - baiduLastRequestAt));
@@ -127,7 +127,7 @@ function formatItems(query: string, platform: string, provider: string, items: S
   return out.trim();
 }
 
-/** 把查询里的 site:xxx 去掉（百度对 site: 会直接弹验证码），平台限定改为补充域名关键词 */
+
 function buildQuery(rawQuery: string, platform: string): string {
   let q = rawQuery.replace(/\bsite:\S+/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!q) q = rawQuery;
@@ -142,7 +142,7 @@ function buildQuery(rawQuery: string, platform: string): string {
   return q;
 }
 
-/** B站搜索：优先直连官方搜索接口，拿到标题/UP主/播放量等结构化数据 */
+
 async function bilibiliSearch(keyword: string, maxResults = 8): Promise<SearchItem[] | null> {
   try {
     const http = axios.create({
@@ -180,7 +180,7 @@ async function bilibiliSearch(keyword: string, maxResults = 8): Promise<SearchIt
   }
 }
 
-/** Dove's Guide 站内搜索（英文查询很少被中文搜索引擎收录，直接查官网） */
+
 async function doveSearch(rawQuery: string, maxResults = 6): Promise<SearchItem[] | null> {
   const text = rawQuery
     .replace(/dove['’]?s?\s*guide(\s+for\s+church\s+bell\s+ringers)?/gi, ' ')
@@ -255,7 +255,7 @@ async function doveSearch(rawQuery: string, maxResults = 6): Promise<SearchItem[
   }
 }
 
-/** ---------- 微博站内搜索（访客 cookie + ajax/statuses/search，可定位榜单帖子） ---------- */
+
 const WEIBO_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const weiboJar: Record<string, string> = {};
@@ -407,7 +407,7 @@ const WB_MONTHS: Record<string, number> = {
   Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12,
 };
 
-/** 微博 created_at 形如 "Tue Dec 01 17:30:00 +0800 2026"（Date.parse 不一定认，手动解析） */
+
 function parseWeiboDate(s: any): { y: number; m: number } | null {
   const m = String(s?.created_at || '').match(/([A-Z][a-z]{2}) (\d{1,2}) \d{2}:\d{2}:\d{2} \+\d{4} (\d{4})/);
   if (!m) return null;
@@ -416,11 +416,7 @@ function parseWeiboDate(s: any): { y: number; m: number } | null {
   return { y: Number(m[3]), m: mo };
 }
 
-/**
- * 榜单帖相关度打分：无关热点返回 -1。
- * 要求：文本含“互动榜/榜单/月榜/名单”且（博主名或文本）命中实体词；
- * 再按“发布月份是否是目标月/次月”“是否明确写了目标月份”加分。
- */
+
 function weiboBoardScore(s: any, cores: string[], month: { year: number; month: number } | null): number {
   const text = weiboStripHtml(s?.text || '');
   const uname = String(s?.user?.screen_name || '');
@@ -441,7 +437,7 @@ function weiboBoardScore(s: any, cores: string[], month: { year: number; month: 
     else if (diff === 0) score += 4;
     else if (diff === 2) score += 1;
     else if (diff < 0 || diff > 3) score -= 5;
-    // 只有“11月互动榜/9月互动榜单”这种紧邻写法才算明确指当月榜；“11月的互动榜礼品”不算
+    
     if (new RegExp(`(^|[^0-9])${month.month}\\s*月\\s*(互动|榜单|月榜|名单|粉丝)`).test(text)) score += 5;
     else if (new RegExp(`(^|[^0-9])${month.month}\\s*月`).test(text)) score += 1;
     if (new RegExp(`(^|[^0-9])${month.month}\\s*月\\s*互动.{0,4}(榜|名单)`).test(text)) score += 3;
@@ -453,7 +449,7 @@ async function weiboSearch(rawQuery: string, maxResults = 6): Promise<SearchItem
   if (!(await ensureWeiboJar())) return null;
   const base = rawQuery.replace(/site:weibo\.com/gi, '').replace(/微博|weibo/gi, ' ').replace(/\s+/g, ' ').trim() || rawQuery;
   const month = weiboMonthFromQuery(base);
-  // 实体词：去掉“粉丝/博主/年份/月份/互动榜”等修饰后的首个词
+  
   const cleaned = base
     .replace(/粉丝|博主|大[Vv]|20\d\d\s*年?|\d{1,2}\s*月|互动榜|互动榜单|互动|榜单|月榜|排行榜|名单/g, ' ')
     .replace(/\s+/g, ' ')
@@ -462,10 +458,10 @@ async function weiboSearch(rawQuery: string, maxResults = 6): Promise<SearchItem
   const cnRun = (entityRaw.match(/[\u4e00-\u9fa5]+/g) || []).sort((a, b) => b.length - a.length)[0] || '';
   const cnShort = cnRun.slice(0, 2);
   const hasLatin = /[A-Za-z]/.test(entityRaw);
-  // 搜索用实体词：含拉丁字母的品牌（BILE比乐宠食）取中文短词（比乐）才搜得准
+  
   const entities = [...new Set([hasLatin ? cnShort : entityRaw, cnRun, entityRaw].filter(x => x && x.length >= 2))];
   const cores = [...new Set([entityRaw, cnRun, cnShort, ...entities].filter(x => x && x.length >= 2))];
-  // 候选查询：「短实体 + 月份 + 互动榜」最准（实测“比乐 9月互动榜”“王者世界包打听 11月互动榜”）
+  
   const cands: string[] = [];
   const add = (q: string) => {
     const t = q.replace(/\s+/g, ' ').trim();
@@ -522,7 +518,7 @@ async function weiboSearch(rawQuery: string, maxResults = 6): Promise<SearchItem
     await new Promise(r => setTimeout(r, 300));
   }
 
-  // 图片墙兜底：目标博主当月榜单帖可能未被站内搜索索引（如 2026-12-01 发的 11 月榜）
+  
   if (month && !strongHit && uid) {
     try {
       const r = await axios.get('https://weibo.com/ajax/profile/getImageWall', {
@@ -555,7 +551,7 @@ async function weiboSearch(rawQuery: string, maxResults = 6): Promise<SearchItem
         const d = parseWeiboDate(s);
         if (d) {
           const pm = d.y * 12 + (d.m - 1);
-          // 榜单一般在次月月初发布：目标月之前（更早）的帖子直接停止扫描
+          
           if (pm > tm + 1) continue;
           if (pm < tm) break;
         }
@@ -604,7 +600,7 @@ async function weiboSearch(rawQuery: string, maxResults = 6): Promise<SearchItem
   return items.length ? items : null;
 }
 
-/** Tavily（配额用完会自动停用，避免每次都白等一次失败） */
+
 async function tavilySearch(query: string): Promise<SearchItem[] | null> {
   const key = process.env.TAVILY_API_KEY;
   if (!key || tavilyBroken) return null;
@@ -634,21 +630,16 @@ async function tavilySearch(query: string): Promise<SearchItem[] | null> {
   }
 }
 
-/**
- * 是否优先走 Firecrawl（海外托管搜索）：
- *  - 知乎/抖音/YouTube/小红书等本机直连被 403/JS 壳/超时拦截的平台；
- *  - 查询里带外网站点限定或英文为主的查询（外网准确率远高于国内引擎）。
- * 其余中文查询仍先走 360/百度/头条，失败后再由 Firecrawl 兜底。
- */
+
 function shouldPreferFirecrawl(rawQuery: string, platform: string): boolean {
   if (/^youtube$/i.test(platform)) return true;
   if (/(youtube\.com|youtu\.be|twitter\.com|x\.com|wikipedia\.org|reddit\.com|github\.com)/i.test(rawQuery)) return true;
-  // 纯英文/拉丁字母查询：国内引擎分词差，Firecrawl（Google 系）明显更好
+  
   if (!/[\u4e00-\u9fff]/.test(rawQuery) && /[a-zA-Z]{3,}/.test(rawQuery)) return true;
   return false;
 }
 
-/** 平台限定查询改写为 site: 形式（Firecrawl/Google 对 “关键词 + 域名文本” 返回首页噪声） */
+
 function buildFcQuery(rawQuery: string, platform: string, fallbackQuery: string): string {
   const domain = platform && PLATFORM_SITE[platform] ? PLATFORM_SITE[platform] : '';
   if (!domain) return fallbackQuery;
@@ -660,7 +651,7 @@ function buildFcQuery(rawQuery: string, platform: string, fallbackQuery: string)
   return /site:/i.test(cleaned) ? cleaned : `site:${domain} ${cleaned}`;
 }
 
-/** 把 Firecrawl 搜索结果转成统一的 SearchItem，保持与 formatItems 一致的输出格式 */
+
 function fcToSearchItems(items: Array<{ title: string; url: string; description: string }>): SearchItem[] {
   return items.map((it) => ({
     title: it.title || it.url,
@@ -669,7 +660,7 @@ function fcToSearchItems(items: Array<{ title: string; url: string; description:
   }));
 }
 
-/** 长查询精简：去掉“教授/博士/会议室/通知”等泛词与纯数字，保留人名/机构名等核心词（百度对长查询常只回 1 条） */
+
 function shortenQuery(q: string): string | null {
   const STOP =
     /^(教授|博士|老师|先生|女士|专家|研究员|会议室|学科楼|校区|报告厅|学术报告|学术讲座|报告|讲座|通知|公告|论文|文章|发表|期刊|顶刊|第一作者|通讯作者|作者|简介|资料|信息|详情|介绍|\d{4}年?|\d+)$/;
@@ -681,7 +672,7 @@ function shortenQuery(q: string): string | null {
   return s && s !== q ? s : null;
 }
 
-/** 提取查询里的核心实体词（2~4 字中文短词，多为姓名；滤掉泛词/年份），用来判断百度结果是否跑题 */
+
 function coreEntityTokens(q: string): string[] {
   const STOP =
     /^(教授|博士|老师|先生|女士|专家|研究员|会议室|学科楼|校区|报告厅|学术报告|学术讲座|报告|讲座|通知|公告|论文|文章|发表|期刊|顶刊|第一作者|通讯作者|作者|简介|资料|信息|详情|介绍|时间|地点|日期|题目|\d{4}年?|\d+)$/;
@@ -693,7 +684,7 @@ function coreEntityTokens(q: string): string[] {
   return Array.from(new Set(toks)).sort((a, b) => a.length - b.length).slice(0, 2);
 }
 
-/** 内容词提取（判断搜索结果是否真相关）：剔除平台名、问法泛词、日期与短数字，保留实体/专名/限定词 */
+
 function contentTokens(q: string): string[] {
   const PLAT = /^(知乎|微博|抖音|b站|哔哩哔哩|京东|小红书|快手|淘宝|百度|搜索|官网|首页|网页|网站)$/i;
   const STOP =
@@ -713,7 +704,7 @@ function contentTokens(q: string): string[] {
   return Array.from(new Set(out));
 }
 
-/** 搜索结果是否与查询有实质相关：有短实体词（人名/简称/关键限定词）时必须至少命中一个 */
+
 function itemsLookRelevant(items: SearchItem[], rawQuery: string): boolean {
   const toks = contentTokens(rawQuery);
   if (!toks.length) return true;
@@ -727,7 +718,7 @@ function itemsLookRelevant(items: SearchItem[], rawQuery: string): boolean {
   return toks.some(t => text.includes(t));
 }
 
-/** 百度搜索：中文结果质量最好，解析 mu 属性拿真实 URL */
+
 async function baiduSearch(query: string, maxResults = 10): Promise<SearchItem[] | null> {
   if (Date.now() < baiduBlockedUntil) return null;
   const queryOnce = async (q: string): Promise<{ items: SearchItem[] | null; captcha: boolean }> => {
@@ -744,7 +735,7 @@ async function baiduSearch(query: string, maxResults = 10): Promise<SearchItem[]
       const pageTitle = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
       const captchaPage = /验证码|安全验证|seccaptcha|bioc-static|wappass\.baidu\.com/i.test(`${pageTitle} ${html.slice(0, 400)}`);
       if (/安全验证|验证码/.test(pageTitle) || html.length < 5000) {
-        // 重新初始化 cookie 客户端再试一次（缺 Referer/cookie 时百度会回验证页）
+        
         baiduClient = null;
         try {
           const c2 = await getBaiduClient();
@@ -777,7 +768,7 @@ async function baiduSearch(query: string, maxResults = 10): Promise<SearchItem[]
     !core.length || (items || []).slice(0, 5).some(it => core.some(t => `${it.title} ${it.snippet}`.includes(t)));
   if (first.items && first.items.length >= 2 && looksRelevant(first.items)) return first.items;
 
-  // 年份前置重试：百度对词序敏感，历史年份放句首更能召回旧通知（放句尾常只返回近期无关结果）
+  
   const yearMatch = query.match(/(?:^|\s)((?:19|20)\d{2})(?=\s|$)/);
   if (yearMatch && !query.trim().startsWith(yearMatch[1])) {
     const year = yearMatch[1];
@@ -836,7 +827,7 @@ function parseBaiduHtml(html: string, maxResults = 10): SearchItem[] | null {
   return items.length > 0 ? items : null;
 }
 
-/** 360 移动搜索：目前中文结果质量最稳定、可直连的搜索源 */
+
 let so360mBlockedUntil = 0;
 let so360mLastAt = 0;
 let so360mQueue: Promise<any> = Promise.resolve();
@@ -913,7 +904,7 @@ async function so360MobileSearch(query: string, maxResults = 10): Promise<Search
       seen.add(url);
       let snippet = node.text().replace(/\s+/g, ' ').trim();
       if (snippet.startsWith(title)) snippet = snippet.slice(title.length).trim();
-      // 去掉末尾的“展开”等噪声
+      
       snippet = snippet.replace(/\s*展开\s*$/, '').trim();
       const date = (snippet.match(/20\d\d[-年]\d{1,2}[-月]\d{1,2}/) || [])[0];
       items.push({
@@ -931,7 +922,7 @@ async function so360MobileSearch(query: string, maxResults = 10): Promise<Search
   }
 }
 
-/** 360 搜索（国内可直连，结果质量尚可；触发验证码后本进程内停用） */
+
 async function so360Search(query: string, maxResults = 8): Promise<SearchItem[] | null> {
   if (so360Blocked) return null;
   try {
@@ -970,7 +961,7 @@ async function so360Search(query: string, maxResults = 8): Promise<SearchItem[] 
   }
 }
 
-/** 头条搜索（so.toutiao.com）：服务端渲染结果卡片；百度/360 被验证码限流时的中文搜索替代源 */
+
 async function toutiaoSearch(query: string, maxResults = 8): Promise<SearchItem[] | null> {
   try {
     const resp = await axios.get('https://so.toutiao.com/search', {
@@ -999,7 +990,7 @@ async function toutiaoSearch(query: string, maxResults = 8): Promise<SearchItem[
     $('div.result-content').each((_i, card) => {
       if (items.length >= maxResults) return;
       const node = $(card);
-      // 跳过页首“热榜/trending”卡片（不是搜索结果）
+      
       const cardHead = String(node.html() || '').slice(0, 5000);
       if (/list_trending|trending_words_show|trending_show|hot_board/.test(cardHead)) return;
       let best: { title: string; url: string } | null = null;
@@ -1037,7 +1028,7 @@ async function toutiaoSearch(query: string, maxResults = 8): Promise<SearchItem[
   }
 }
 
-/** Bing 兜底（中文分词表现很差，只在其他源都失败时使用） */
+
 let lastBingNoise = false;
 function isBingNoiseTitle(title: string): boolean {
   return /（汉语(汉字|文字|词语)）|（[^）]{0,6}符号）_百度百科|汉语字典|汉典|新华字典|國語辭典|汉语国学|字的意思|怎么读|的拼音|部首|笔画|笔顺|词典|在线翻译|Cambridge/.test(title);
@@ -1073,7 +1064,7 @@ async function bingSearch(query: string, maxResults = 8): Promise<SearchItem[] |
         node.text().trim().slice(0, 200);
       if (!title || !url || seen.has(url)) return;
       if (isBingNoiseTitle(title)) return;
-      // 相关性过滤：结果必须至少命中查询中的一个词（>=2字），否则视为 Bing 首字匹配的噪声
+      
       if (terms.length && !terms.some(t => `${title} ${snippet}`.includes(t))) return;
       seen.add(url);
       items.push({ title: stripHtml(title), url, snippet: stripHtml(snippet) });
@@ -1087,7 +1078,7 @@ async function bingSearch(query: string, maxResults = 8): Promise<SearchItem[] |
   }
 }
 
-/** ---------- 港交所披露易（HKEXnews）公告检索：中期业绩/年报等 PDF ---------- */
+
 async function hkexLookupStocks(rawQuery: string): Promise<Array<{ stockId: string; code: string; name: string }>> {
   const found: Array<{ stockId: string; code: string; name: string }> = [];
   const seen = new Set<string>();
@@ -1097,7 +1088,7 @@ async function hkexLookupStocks(rawQuery: string): Promise<Array<{ stockId: stri
       const stockId = String(it?.stockId || '');
       const name = String(it?.name || '');
       if (!stockId || !code || seen.has(code)) continue;
-      if (!/^0\d{4}$/.test(code)) continue; // 只保留股本证券，排除权证/牛熊证
+      if (!/^0\d{4}$/.test(code)) continue; 
       seen.add(code);
       found.push({ stockId, code, name });
     }
@@ -1119,10 +1110,10 @@ async function hkexLookupStocks(rawQuery: string): Promise<Array<{ stockId: stri
       return [];
     }
   };
-  // 1) 显式 5 位股票代码
+  
   const codes = rawQuery.match(/(?<!\d)(\d{5})(?!\d)/g) || [];
   for (const c of codes.slice(0, 2)) add(await prefix(c));
-  // 2) 公司名（英文词 / 中文连续词）
+  
   if (!found.length) {
     const stop = new Set([
       '中期业绩', '中期報告', '中期报告', '年度业绩', '年度業績', '全年业绩', '年报', '年報',
@@ -1249,7 +1240,7 @@ export const webSearchTool: Tool = {
     const query = buildQuery(rawQuery, platform);
     log(`query=${rawQuery}${platform ? ` platform=${platform}` : ''}${query !== rawQuery ? ` => ${query}` : ''}`);
 
-    // 1. B站：官方搜索接口
+    
     if (platform === 'B站') {
       const keyword = rawQuery
         .replace(/site:bilibili\.com/gi, '')
@@ -1261,24 +1252,24 @@ export const webSearchTool: Tool = {
       log('B站接口无结果，降级通用搜索');
     }
 
-    // 1.2 微博：站内搜索（含图片墙兜底），结果里直接带帖子链接与图片数
+    
     if (platform === '微博') {
       const wbItems = await weiboSearch(rawQuery);
       if (wbItems) return formatItems(rawQuery, platform, '微博站内搜索', wbItems);
       log('微博站内搜索无结果，降级通用搜索');
     }
 
-    // 1.5 Dove's Guide 钟楼查询：走官网站内搜索
+    
     if (/dove/i.test(rawQuery) && /(guide|bell|ring|cccbr|tower)/i.test(rawQuery)) {
       const doveItems = await doveSearch(rawQuery);
       if (doveItems) return formatItems(rawQuery, platform, "Dove's Guide 站内搜索", doveItems);
     }
 
-    // 1.6 港交所披露易公告（中期业绩/年报等 PDF）：直接查官方公告列表
+    
     const hkItems = await hkexSearch(rawQuery);
     if (hkItems) return formatItems(rawQuery, platform, '港交所披露易', hkItems);
 
-    // 1.8 Firecrawl（火爬）：外网/反爬平台优先走海外托管搜索
+    
     let fcTried = false;
     const fcDomains = platform && PLATFORM_SITE[platform] ? [PLATFORM_SITE[platform]] : undefined;
     if (firecrawlEnabled() && shouldPreferFirecrawl(rawQuery, platform)) {
@@ -1289,34 +1280,34 @@ export const webSearchTool: Tool = {
       log('Firecrawl 无结果，降级其他搜索源');
     }
 
-    // 2. Tavily（如有配额）
+    
     const tavilyItems = await tavilySearch(query);
     if (tavilyItems) return formatItems(rawQuery, platform, 'Tavily', tavilyItems);
 
-    // 3. 360 移动端（中文结果质量最稳定）
+    
     const soMItems = await so360MobileSearch(query);
     if (soMItems) return formatItems(rawQuery, platform, '360搜索', soMItems);
 
-    // 4. 百度
+    
     const baiduItems = await baiduSearch(query);
     if (baiduItems) {
       if (itemsLookRelevant(baiduItems, rawQuery)) return formatItems(rawQuery, platform, '百度', baiduItems);
-      // 百度结果虽非空但明显不相关（长查询分词失效）：先用头条搜索补一次，仍不行再退回百度结果
+      
       log(`百度结果相关性低（内容词: ${contentTokens(rawQuery).join('/') || '无'}），尝试头条搜索`);
       const ttFirst = await toutiaoSearch(rawQuery);
       if (ttFirst) return formatItems(rawQuery, platform, '头条搜索', ttFirst);
       return formatItems(rawQuery, platform, '百度', baiduItems);
     }
 
-    // 4.5 头条搜索（百度被验证码限流时的中文替代源）
+    
     const ttItems = await toutiaoSearch(rawQuery);
     if (ttItems) return formatItems(rawQuery, platform, '头条搜索', ttItems);
 
-    // 5. 360 桌面端
+    
     const soItems = await so360Search(query);
     if (soItems) return formatItems(rawQuery, platform, '360搜索', soItems);
 
-    // 5.5 Firecrawl 兜底（国内引擎无有效结果时，用海外搜索补一次）
+    
     if (!fcTried && firecrawlEnabled()) {
       fcTried = true;
       const fcQuery = buildFcQuery(rawQuery, platform, query);
@@ -1324,7 +1315,7 @@ export const webSearchTool: Tool = {
       if (fcItems?.length) return formatItems(rawQuery, platform, 'Firecrawl搜索', fcToSearchItems(fcItems));
     }
 
-    // 6. Bing 兜底
+    
     const bingItems = await bingSearch(query);
     if (bingItems) return formatItems(rawQuery, platform, 'Bing', bingItems);
 
@@ -1335,7 +1326,7 @@ export const webSearchTool: Tool = {
   },
 };
 
-/** Wikipedia 站内搜索：多跳事实题先用它定位候选实体，再 fetch_page 抓条目正文核对线索 */
+
 export const wikiSearchTool: Tool = {
   name: 'wiki_search',
   description:
@@ -1366,12 +1357,12 @@ export const wikiSearchTool: Tool = {
       });
       if (!r) return '搜索失败: 未获取到结果。';
       const md = String(r.markdown || '');
-      // Firecrawl 返回的 JSON 可能被其 markdown 转换破坏，直接正则提取标题，避免 JSON.parse 失败
+      
       const titles: string[] = [];
       for (const m of md.matchAll(/"title":"([^"]+)"/g)) {
         let t = m[1];
         try {
-          t = JSON.parse('"' + t + '"'); // 解码 \u00e9 等转义
+          t = JSON.parse('"' + t + '"'); 
         } catch {}
         if (t && !titles.includes(t)) titles.push(t);
       }

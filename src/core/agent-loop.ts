@@ -2,11 +2,11 @@ import { Context } from './context';
 import { LLM, Session, Preset, Message, ChatResult } from './types';
 
 export interface RunOptions {
-  /** 最大模型调用轮数 */
+  
   maxTurns?: number;
-  /** 绝对截止时间（毫秒时间戳）；到点前会强制模型直接作答 */
+  
   deadline?: number;
-  /** 截止时间前预留的收尾时间 */
+  
   forceFinalBufferMs?: number;
 }
 
@@ -17,15 +17,11 @@ const EMPTY_REPLY_NUDGE =
 const FINAL_NUDGE =
   '时间或轮数已到，请立即基于以上已经获得的信息直接给出最终答案，不要再调用任何工具，不要输出为空。对照题目把每个问项都答全（多份清单的交集/并集、多个年份、多人姓名等一项不漏）；已经查到多少就写多少，缺失项用 / 或最可能的值占位，绝对禁止只输出“未知”或空表。只输出答案本身。';
 
-/**
- * 兜底：模型偶尔会把工具调用写成 DSML 文本而不是标准 tool_calls，例如：
- *   <｜DSML｜ calls> <｜DSML｜ invoke name="fetch_page"> <｜DSML｜ parameter name="url" string="true">https://...</｜DSML｜ parameter> </｜DSML｜ invoke>
- * 这里把它解析回标准 ToolCall，避免把这段“伪工具调用”当成最终答案输出。
- */
+
 export function parseDsmlToolCalls(raw: string): ToolCall[] {
   const text = String(raw || '');
   if (!/invoke\s+name\s*=\s*/i.test(text)) return [];
-  // DeepSeek 实际输出形如 `<｜｜DSML｜｜ invoke name="fetch_page">`（不一定含字面 DSML），两者都接受
+  
   if (!/DSML|｜DSML｜/i.test(text) && !/<\/?\s*\w*\s*(?:calls|invoke|parameter)\b/i.test(text)) return [];
   const calls: ToolCall[] = [];
   const parts = text.split(/invoke\s+name\s*=\s*/i);
@@ -67,11 +63,7 @@ function clip(text: string, max: number): string {
   return text.length > max ? text.slice(0, max) + '\n...(已截断)' : text;
 }
 
-/**
- * 核心思考循环：模型驱动多级工具调用。
- * 每次 run 内：LLM 决策 -> 执行工具 -> 回填 tool 消息 -> 下一轮 LLM。
- * 不自动替模型抓取网页，保证 trace 里的每次工具调用都来自模型决策。
- */
+
 export class MyAgentEngine {
   constructor(
     private ctx: Context,
@@ -79,11 +71,7 @@ export class MyAgentEngine {
     private requireTool: boolean = false
   ) {}
 
-  /**
-   * 保留 system 消息，并只截取以 user 消息开头的一段最近历史，
-   * 避免把 assistant(tool_calls) 和对应 tool 消息拆散。
-   * 同时做字符预算控制：上下文过长时压缩最早的工具结果，避免超出模型窗口。
-   */
+  
   private buildWindow(messages: Message[], limit: number): Message[] {
     let list: Message[];
     if (messages.length <= limit) {
@@ -120,7 +108,7 @@ export class MyAgentEngine {
     const deadline = options.deadline ?? 0;
     const bufferMs = options.forceFinalBufferMs ?? 18000;
 
-    // system prompt 每个会话只加一次
+    
     if (!session.getMessages().some(m => m.role === 'system')) {
       session.addMessage({ role: 'system', content: this.preset.systemPrompt });
     }
@@ -134,7 +122,7 @@ export class MyAgentEngine {
     let searchCalls = 0;
     let fetchCalls = 0;
     let nudgedFetch = false;
-    // 单题 token 预算：超过后强制进入最终作答，避免无休止检索把单题用量顶到平台异常阈值
+    
     const tokenBudget = Number(process.env.AGENT_TOKEN_BUDGET || 60000);
     let usedTokens = 0;
 
@@ -143,11 +131,11 @@ export class MyAgentEngine {
       const turnsLeft = maxTurns - turns + 1;
       const outOfTime = deadline > 0 && Date.now() > deadline - bufferMs;
       const overBudget = turns > 2 && usedTokens >= tokenBudget;
-      // 只搜不抓的空转拦截：搜索多次仍未抓过任何页面，强制收尾，避免空转耗尽 token/时间后答“未知”
+      
       const searchOnlyStuck = searchCalls >= 8 && fetchCalls === 0;
       const forceFinal = turnsLeft <= 1 || outOfTime || overBudget || searchOnlyStuck;
 
-      // 连续只搜不抓时，强制提示抓取原文，避免一直只看搜索摘要最终答错/答“未知”
+      
       if (!forceFinal && !nudgedFetch && searchCalls >= 3 && fetchCalls === 0) {
         nudgedFetch = true;
         session.addMessage({
@@ -184,7 +172,7 @@ export class MyAgentEngine {
       if (callTokens > 0) usedTokens += callTokens;
 
       if (res.type === 'text') {
-        // 模型偶发把工具调用写成 DSML 文本：解析回标准 tool_calls 继续执行
+        
         const dsmlCalls = parseDsmlToolCalls(res.content || '');
         if (dsmlCalls.length && toolsForCall.length && !forceFinal) {
           res = { type: 'tool_calls', content: '', toolCalls: dsmlCalls };
@@ -196,14 +184,14 @@ export class MyAgentEngine {
         if (onProgress) onProgress('assistant', { turn: turns, content: res.content || '', toolCalls: [] });
         if (text) lastText = text;
 
-        // 正式题要求至少调用一次工具
+        
         if (this.requireTool && !usedTool && !forceFinal && nudgedNoTool < 2) {
           nudgedNoTool++;
           session.addMessage({ role: 'user', content: NO_TOOL_NUDGE });
           continue;
         }
 
-        // 空回复时催一下，避免直接返回“未知”
+        
         if (!text && turnsLeft > 1 && !forceFinal) {
           session.addMessage({ role: 'user', content: EMPTY_REPLY_NUDGE });
           continue;
@@ -213,7 +201,7 @@ export class MyAgentEngine {
         return text || lastText || '未知';
       }
 
-      // 工具调用：assistant(tool_calls) 后紧跟每个 tool 结果消息
+      
       if (onProgress) onProgress('assistant', { turn: turns, content: res.content || '', toolCalls: res.toolCalls });
       session.addMessage({
         role: 'assistant',
@@ -221,7 +209,7 @@ export class MyAgentEngine {
         tool_calls: res.toolCalls,
       });
 
-      // 同一轮的多个工具调用并行执行，缩短整体耗时（结果顺序仍与 tool_calls 对应）
+      
       const executed = await Promise.all(
         res.toolCalls.map(async tc => {
           const toolName = tc.function?.name || '';

@@ -1,18 +1,6 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-无文字图片的视觉兜底：统计图中类似骰子的彩色物体数量。
 
-用法: python3 dice_count.py <image_path>
-输出: 识别不到时输出空；识别到时输出两行中文说明（含“骰子总数 = N”）。
 
-思路:
-  1. PIL 读图，透明底(PNG alpha)合成到白底（骰子的点数通常是透明孔）；
-  2. 转 HSV，取彩色像素(s>45, v>35)按色相分 5 桶（红/黄橙/绿/青蓝/紫）；
-  3. 每个色桶做连通域，面积 >= 图面积 0.6% 的块视为一颗骰子；
-     同一色内中心距离过近的碎块合并，不同色的块分别计数。
-局限: 同色多颗且互相分离时会按连通域数量计数；重叠的不同色骰子分别计入。
-"""
 import sys
 
 
@@ -45,7 +33,7 @@ def main():
     h, s, v = [hsv[..., i].astype(int) for i in range(3)]
     mask = ((s > 45) & (v > 35)).astype(np.uint8)
     if float(mask.mean()) < 0.02:
-        return  # 几乎没有彩色区域，不适合用颜色法
+        return  
 
     bins = [
         ("红", ((h < 8) | (h >= 170))),
@@ -70,7 +58,7 @@ def main():
             if w <= 0 or h <= 0:
                 continue
             ar = w / float(h)
-            # 骰子近似正方形/圆角方块：过滤细长人物、不规则地图色块等噪声
+            
             if ar < 0.55 or ar > 1.8:
                 continue
             extent = area / float(w * h)
