@@ -6,19 +6,14 @@ export class ChatMemory implements Session {
 
   addLog(log: string) {
     this.logs.push(log);
-    console.log(`📝 [记忆容器] ${log}`);
+    console.error(`📝 [记忆容器] ${log}`);
   }
 
-  getMessages() { 
-    return this.messages; 
+  getMessages() {
+    return this.messages;
   }
 
-  addMessage(msg: Message) { 
-    this.messages.push(msg); 
-  } 
-
-  
-  getLogs() { 
-    return this.logs; 
+  addMessage(msg: Message) {
+    this.messages.push(msg);
   }
 }

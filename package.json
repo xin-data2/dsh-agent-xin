@@ -12,9 +12,21 @@
   "dependencies": {
     "@tavily/core": "^1.1.0",
     "axios": "^1.21.0",
+    "boxen": "^7.1.1",
+    "chalk": "^6.0.1",
     "cheerio": "^1.0.0-rc.12",
     "dotenv": "^18.0.10",
     "duck-duck-scrape": "^2.2.7",
-    "openai": "^7.51.0"
+    "gradient-string": "^3.0.0",
+    "https-proxy-agent": "^9.1.0",
+    "marked": "^4.3.0",
+    "marked-terminal": "^7.3.0",
+    "openai": "^7.51.0",
+    "ora": "^7.0.1",
+    "string-width": "^7.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.16"
   }
 }
